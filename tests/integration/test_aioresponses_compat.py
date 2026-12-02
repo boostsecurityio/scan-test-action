@@ -8,7 +8,7 @@ from aioresponses import aioresponses as aioresponses_cls
 async def test_mocked_body_over_128_kib_is_read(
     aioresponses: aioresponses_cls,
 ) -> None:
-    """A mocked body large enough to pause reading is read in full without a protocol error."""
+    """A body large enough to pause reading is read in full, without protocol error."""
     url = "https://example.com/large"
     body = b"a" * (256 * 1024)
     aioresponses.get(url, body=body)
