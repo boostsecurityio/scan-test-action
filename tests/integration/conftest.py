@@ -1,12 +1,40 @@
 """Fixtures for integration tests."""
 
+import asyncio
+import functools
 import subprocess
 from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
+from unittest.mock import Mock, patch
 
 import pytest
+from aiohttp import ClientResponse, StreamReader
 from aioresponses import aioresponses as aioresponses_cls
+from aioresponses.compat import stream_reader_factory
+
+_original_response_init = ClientResponse.__init__
+
+
+@functools.wraps(_original_response_init)
+def _response_init(self: ClientResponse, *args: Any, **kwargs: Any) -> None:
+    """Default the `stream_writer` that aiohttp 3.14 requires and aioresponses omits."""
+    kwargs.setdefault("stream_writer", Mock(output_size=0))
+    _original_response_init(self, *args, **kwargs)
+
+
+def _stream_reader_factory(
+    loop: asyncio.AbstractEventLoop | None = None,
+) -> StreamReader:
+    """Give the protocol a parser, as aiohttp 3.14 pauses reading over 128 KiB."""
+    reader = stream_reader_factory(loop)
+    reader._protocol._parser = Mock()
+    return reader
+
+
+# aioresponses 0.7.x compat for aiohttp 3.14; drop once aioresponses ships PR #292.
+patch.object(ClientResponse, "__init__", _response_init).start()
+patch("aioresponses.core.stream_reader_factory", _stream_reader_factory).start()
 
 
 class CommitFn(Protocol):
