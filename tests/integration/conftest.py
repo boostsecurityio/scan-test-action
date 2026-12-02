@@ -30,7 +30,9 @@ def _stream_reader_factory(
 ) -> StreamReader:
     """Give the protocol a parser, as aiohttp 3.14 pauses reading over 128 KiB."""
     reader = stream_reader_factory(loop)
-    reader._protocol._parser = Mock(spec=HttpParser)
+    reader._protocol._parser = Mock(
+        spec=HttpParser, feed_data=Mock(return_value=([], False, b""))
+    )
     return reader
 
 
