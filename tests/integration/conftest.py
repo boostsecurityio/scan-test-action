@@ -1,12 +1,48 @@
 """Fixtures for integration tests."""
 
+import asyncio
 import subprocess
 from collections.abc import AsyncGenerator
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
+from unittest.mock import Mock
 
+import aioresponses as aior
 import pytest
+from aiohttp import ClientResponse, StreamReader
 from aioresponses import aioresponses as aioresponses_cls
+from aioresponses.compat import stream_reader_factory
+
+
+def _install_aiohttp_314_patch() -> None:
+    """Make aioresponses work with aiohttp 3.14.
+
+    aioresponses builds ClientResponse without the now-required stream_writer, and
+    its StreamReader protocol has no parser, so pausing on a body over 128 KiB fails
+    (https://github.com/pnuckowski/aioresponses/pull/292).
+    """
+    original_init = ClientResponse.__init__
+
+    def init(self: ClientResponse, *args: Any, **kwargs: Any) -> None:
+        if "stream_writer" not in kwargs:
+            kwargs["stream_writer"] = Mock(output_size=0)
+        original_init(self, *args, **kwargs)
+
+    ClientResponse.__init__ = init  # type: ignore[method-assign]
+    # core imports the factory by name, so it must be replaced there.
+    aior.core.stream_reader_factory = _stream_reader_factory  # type: ignore[attr-defined]
+
+
+def _stream_reader_factory(
+    loop: asyncio.AbstractEventLoop | None = None,
+) -> StreamReader:
+    reader = stream_reader_factory(loop)
+    # resume_reading feeds the parser and unpacks (messages, upgraded, tail).
+    reader._protocol._parser = Mock(feed_data=Mock(return_value=([], False, b"")))
+    return reader
+
+
+_install_aiohttp_314_patch()
 
 
 class CommitFn(Protocol):
