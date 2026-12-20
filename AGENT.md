@@ -44,7 +44,7 @@
 
 ### Provider Plugin System
 
-- **Entry points for registration**: Providers are registered in `pyproject.toml` under `[tool.poetry.plugins."scan_test_action.providers"]`
+- **Entry points for registration**: Providers are registered in `pyproject.toml` under `[project.entry-points."scan_test_action.providers"]`
 - **Manifest as instance, not class**: Use `provider_manifest = ProviderManifest(...)` not subclasses - simpler when no behavior is added
 - **Pass factory directly**: Store `provider_factory=Provider.from_config` directly instead of storing the class and calling `from_config` indirectly - avoids `type: ignore` hacks
 - **snake_case for module-level instances**: Use `github_actions_manifest` not `GitHubActionsManifest` for instances
