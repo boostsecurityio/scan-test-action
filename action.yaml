@@ -45,21 +45,19 @@ runs:
   using: 'composite'
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
-        python-version: '3.12'
+        python-version: '3.15'
 
-    - name: Install Poetry
-      shell: bash
-      run: |
-        curl -sSL https://install.python-poetry.org | python3 -
-        echo "$HOME/.local/bin" >> $GITHUB_PATH
+    - name: Set up uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: '0.13.4'
+        cache-dependency-glob: ${{ github.action_path }}/uv.lock
 
     - name: Install dependencies
       shell: bash
-      run: |
-        cd ${{ github.action_path }}
-        poetry install --only main
+      run: uv sync --frozen --no-dev --project ${{ github.action_path }}
 
     - name: Run tests
       id: run-tests
@@ -70,7 +68,7 @@ runs:
         REGISTRY_PATH=$(realpath "${{ inputs.registry-path }}")
 
         cd ${{ github.action_path }}
-        RESULTS=$(poetry run python -m scan_test_action.cli \
+        RESULTS=$(uv run --frozen --no-dev python -m scan_test_action.cli \
           --provider "${{ inputs.provider }}" \
           --provider-config "$PROVIDER_CONFIG" \
           --registry-path "$REGISTRY_PATH" \

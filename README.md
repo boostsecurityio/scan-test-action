@@ -49,7 +49,7 @@ This action detects which scanners have been modified in a pull request and runs
 The action can also be run directly via CLI:
 
 ```bash
-poetry run python -m scan_test_action.cli \
+uv run python -m scan_test_action.cli \
   --provider github-actions \
   --provider-config '{"token": "...", "owner": "...", "repo": "...", "workflow_id": "..."}' \
   --registry-path . \
@@ -62,8 +62,8 @@ poetry run python -m scan_test_action.cli \
 
 ### Prerequisites
 
-- Python 3.12+
-- Poetry
+- Python 3.15
+- uv
 - Docker (for module tests)
 - [act](https://nektosact.com/installation/index.html) (for module tests)
 
@@ -196,8 +196,8 @@ Each manifest contains:
 To add a new provider:
 1. Create the provider module under `scan_test_action/providers/<name>/`
 2. Add a `manifest.py` with the `ProviderManifest` instance
-3. Register it in `pyproject.toml` under `[tool.poetry.plugins."scan_test_action.providers"]`
-4. Run `poetry install` to update the entry points
+3. Register it in `pyproject.toml` under `[project.entry-points."scan_test_action.providers"]`
+4. Run `make install` to update the entry points
 
 ### Provider Interface
 
